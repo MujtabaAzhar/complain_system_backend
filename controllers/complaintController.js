@@ -1,14 +1,10 @@
 const Complaint = require('../models/Complaint');
-//Create - customer complain 
+const { uploadAttachments } = require('../config/blob');
+//Create - customer complain
 const createComplaint = async (req, res) => {
     try {
-        // Files parsed by multer live on req.files
-        const attachments = (req.files || []).map((f) => ({
-            fileName: f.filename,
-            originalName: f.originalname,
-            mimeType: f.mimetype,
-            size: f.size,
-        }));
+        // Multer files memory me hain — Vercel Blob par bhej ke URLs lo
+        const attachments = await uploadAttachments(req.files || []);
 
         const complaint = await Complaint.create({
             title: req.body.title,

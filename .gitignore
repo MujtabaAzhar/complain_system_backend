@@ -1,2 +1,14 @@
 node_modules/
+
+# Secrets — kabhi commit na karo
 .env
+.env.local
+.env.*.local
+!.env.example
+
+# Local uploads (naye attachments Vercel Blob par jate hain)
+uploads/
+
+.vercel/
+*.log
+.DS_Store

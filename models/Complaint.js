@@ -41,7 +41,8 @@ department: {
 // Files attached by the customer when creating the complaint
 attachments: [
     {
-        fileName: String,      // name stored on disk (unique)
+        url: String,           // Vercel Blob ka public URL (naye attachments)
+        fileName: String,      // storage key / purana disk filename (unique)
         originalName: String,  // name the user uploaded
         mimeType: String,      // e.g. image/png, application/pdf
         size: Number,          // bytes
