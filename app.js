@@ -13,15 +13,49 @@ const app = express();
 
 // CORS — production me sirf apne frontend ko allow karo.
 // CORS_ORIGIN me comma se alag kar ke ek se zyada origin de sakte ho.
+// Trailing slash hata dete hain kyunke browser ka Origin header kabhi
+// slash ke saath nahi aata — "...app/" likhna sab se aam galti hai.
+const stripSlash = (u) => u.trim().replace(/\/+$/, '');
+
 const allowedOrigins = (process.env.CORS_ORIGIN || '')
     .split(',')
-    .map((o) => o.trim())
+    .map(stripSlash)
     .filter(Boolean);
+
+// Vercel har deployment ka naya preview URL banata hai
+// (project-abc123-team.vercel.app). Un ko bhi allow karte hain warna
+// har naye deploy par CORS toot jata hai. Band karne ke liye
+// ALLOW_VERCEL_PREVIEWS=false set kar do.
+const allowPreviews = process.env.ALLOW_VERCEL_PREVIEWS !== 'false';
+
+const previewPrefixes = allowedOrigins
+    .map((o) => (o.match(/^https:\/\/([a-z0-9-]+)\.vercel\.app$/i) || [])[1])
+    .filter(Boolean);
+
+function isOriginAllowed(origin) {
+    // Origin header nahi hai (curl, server-to-server, same-origin) — allow
+    if (!origin) return true;
+
+    // Kuch configure hi nahi kiya (local dev) — sab allow
+    if (!allowedOrigins.length) return true;
+
+    const clean = stripSlash(origin);
+    if (allowedOrigins.includes('*') || allowedOrigins.includes(clean)) return true;
+
+    if (allowPreviews) {
+        const host = (clean.match(/^https:\/\/([a-z0-9.-]+)\.vercel\.app$/i) || [])[1];
+        if (host && previewPrefixes.some((p) => host === p || host.startsWith(p + '-'))) {
+            return true;
+        }
+    }
+
+    console.warn(`CORS reject: ${clean} (allowed: ${allowedOrigins.join(', ') || 'none'})`);
+    return false;
+}
 
 app.use(
     cors({
-        // Koi origin set nahi hai (local dev) to sab allow — warna sirf listed
-        origin: allowedOrigins.length ? allowedOrigins : true,
+        origin: (origin, cb) => cb(null, isOriginAllowed(origin)),
     })
 );
 
